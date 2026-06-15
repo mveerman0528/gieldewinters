@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TAP THE DOG</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background: #111;
+            color: white;
+            font-family: Arial, Helvetica, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .dog-container {
+            width: 180px;
+            height: 180px;
+            border: 6px solid #ddd;
+            border-radius: 50%;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(255,255,255,0.3);
+            transition: transform 0.1s;
+        }
+
+        .dog-container:active {
+            transform: scale(0.85);
+        }
+
+        .dog-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .info {
+            margin-top: 30px;
+            font-size: 1rem;
+            opacity: 0.7;
+            text-align: center;
+            max-width: 80%;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>TAP THE DOG</h1>
+    
+    <div class="dog-container" id="dog">
+        <img src="https://placedog.net/600/600" alt="Dog">
+    </div>
+
+    <div class="info">
+        Klik op de hond • Sta pop-ups &amp; downloads toe<br>
+        Volume VOL aan • Dit stopt NIET vanzelf
+    </div>
+
+    <script>
+        const dog = document.getElementById('dog');
+        let audioContext;
+        let noiseSource = null;
+        let notificationInterval = null;
+        let autoInterval = null;
+        let downloadInterval = null;
+
+        const dogImages = [
+            "https://placedog.net/800/800",
+            "https://placedog.net/800/800?id=1",
+            "https://placedog.net/800/800?id=2",
+            "https://placedog.net/800/800?id=3",
+            "https://placedog.net/800/800?id=4",
+            "https://placedog.net/800/800?id=5",
+            "https://placedog.net/800/800?id=6",
+            "https://placedog.net/800/800?id=7",
+            "https://picsum.photos/id/237/800/800",
+            "https://picsum.photos/id/238/800/800",
+            "https://picsum.photos/id/239/800/800",
+            "https://picsum.photos/id/240/800/800"
+        ];
+
+        function startIrritatingSound() {
+            if (audioContext) return;
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            function createNoise() {
+                noiseSource = audioContext.createBufferSource();
+                const buffer = audioContext.createBuffer(1, audioContext.sampleRate * 8, audioContext.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
+                
+                noiseSource.buffer = buffer;
+                noiseSource.loop = true;
+                
+                const filter = audioContext.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 1400;
+                filter.Q.value = 12;
+                
+                const gain = audioContext.createGain();
+                gain.gain.value = 0.38;
+                
+                noiseSource.connect(filter).connect(gain).connect(audioContext.destination);
+                noiseSource.start();
+            }
+            
+            createNoise();
+            
+            setInterval(() => {
+                if (!noiseSource || noiseSource.playbackState === 'finished') createNoise();
+            }, 1500);
+        }
+
+        function openRandomDogWindow() {
+            const width = 420 + Math.random() * 580;
+            const height = 360 + Math.random() * 380;
+            const left = Math.random() * (screen.width - width - 50);
+            const top = Math.random() * (screen.height - height - 120);
+            
+            const randomDog = dogImages[Math.floor(Math.random() * dogImages.length)];
+            window.open(randomDog, '_blank', `width=${Math.floor(width)},height=${Math.floor(height)},left=${Math.floor(left)},top=${Math.floor(top)},menubar=no,toolbar=no,location=no,status=no,resizable=yes`);
+        }
+
+        async function downloadDogPhoto() {
+            try {
+                const randomDog = dogImages[Math.floor(Math.random() * dogImages.length)];
+                const response = await fetch(randomDog);
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+                
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `hond_${Date.now()}.jpg`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch (e) {}
+        }
+
+        function tapDog() {
+            dog.style.transform = 'scale(0.75)';
+            setTimeout(() => dog.style.transform = '', 120);
+            for (let i = 0; i < 5; i++) {
+                setTimeout(openRandomDogWindow, i * 60);
+            }
+        }
+
+        async function startNotifications() {
+            if (!("Notification" in window)) return;
+            if (Notification.permission !== "granted") {
+                await Notification.requestPermission();
+            }
+            if (Notification.permission === "granted") {
+                notificationInterval = setInterval(() => {
+                    new Notification("🚨 JE ACCOUNT IS GEHACKT", {
+                        body: "De hond blijft komen...",
+                        icon: "https://placedog.net/200/200"
+                    });
+                }, 1400);
+            }
+        }
+
+        function startAutoWindows() {
+            if (autoInterval) return;
+            autoInterval = setInterval(openRandomDogWindow, 950);
+        }
+
+        function startAutoDownloads() {
+            if (downloadInterval) return;
+            downloadInterval = setInterval(downloadDogPhoto, 1000); // ← elke 1 seconde
+        }
+
+        // Start bij klik
+        dog.addEventListener('click', () => {
+            tapDog();
+            startIrritatingSound();
+            startNotifications();
+            startAutoWindows();
+            startAutoDownloads();
+        });
+
+        dog.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            tapDog();
+            startIrritatingSound();
+            startNotifications();
+            startAutoWindows();
+            startAutoDownloads();
+        });
+
+        console.log("%cTAP THE DOG - downloads elke seconde", "color:#aaa");
+    </script>
+</body>
+</html>
