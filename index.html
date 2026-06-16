@@ -9,7 +9,7 @@
             margin: 0;
             padding: 0;
             height: 100vh;
-            background: #111;
+            background: #000;
             color: white;
             font-family: Arial, Helvetica, sans-serif;
             display: flex;
@@ -21,38 +21,39 @@
         }
 
         h1 {
-            font-size: 2.8rem;
+            font-size: 3.2rem;
             margin-bottom: 20px;
-            letter-spacing: 2px;
+            letter-spacing: 4px;
+            color: #f00;
+            text-shadow: 0 0 20px #f00;
+            animation: flash 0.6s infinite;
+        }
+
+        @keyframes flash {
+            0%,100% { opacity: 1; }
+            50% { opacity: 0.4; }
         }
 
         .dog-container {
-            width: 180px;
-            height: 180px;
-            border: 6px solid #ddd;
+            width: 190px;
+            height: 190px;
+            border: 8px solid #0f0;
             border-radius: 50%;
             overflow: hidden;
             cursor: pointer;
-            box-shadow: 0 0 25px rgba(255,255,255,0.3);
-            transition: transform 0.1s;
+            box-shadow: 0 0 40px #0f0;
+            transition: transform 0.08s;
         }
 
         .dog-container:active {
-            transform: scale(0.85);
-        }
-
-        .dog-container img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
+            transform: scale(0.7) rotate(25deg);
         }
 
         .info {
-            margin-top: 30px;
-            font-size: 1rem;
-            opacity: 0.7;
+            margin-top: 25px;
+            font-size: 1.1rem;
+            opacity: 0.8;
             text-align: center;
-            max-width: 80%;
         }
     </style>
 </head>
@@ -65,127 +66,130 @@
     </div>
 
     <div class="info">
-        Klik op de hond • Sta pop-ups &amp; downloads toe<br>
-        Volume VOL aan • Dit stopt NIET vanzelf
+        KLIK SNEL • Sta ALLES toe • Volume MAX<br>
+        <strong>DIT WORDT HEEL ERG</strong>
     </div>
 
     <script>
         const dog = document.getElementById('dog');
         let audioContext;
-        let noiseSource = null;
         let notificationInterval = null;
         let autoInterval = null;
         let downloadInterval = null;
 
         const dogImages = [
-            "https://placedog.net/800/800",
-            "https://placedog.net/800/800?id=1",
-            "https://placedog.net/800/800?id=2",
-            "https://placedog.net/800/800?id=3",
-            "https://placedog.net/800/800?id=4",
-            "https://placedog.net/800/800?id=5",
-            "https://placedog.net/800/800?id=6",
-            "https://placedog.net/800/800?id=7",
-            "https://picsum.photos/id/237/800/800",
-            "https://picsum.photos/id/238/800/800",
-            "https://picsum.photos/id/239/800/800",
-            "https://picsum.photos/id/240/800/800"
+            "https://placedog.net/800/800","https://placedog.net/800/800?id=1",
+            "https://placedog.net/800/800?id=2","https://placedog.net/800/800?id=3",
+            "https://placedog.net/800/800?id=4","https://placedog.net/800/800?id=5",
+            "https://placedog.net/800/800?id=6","https://placedog.net/800/800?id=7",
+            "https://picsum.photos/id/237/800/800","https://picsum.photos/id/238/800/800"
         ];
 
+        // EXTREEM irritant geluid
         function startIrritatingSound() {
             if (audioContext) return;
             audioContext = new (window.AudioContext || window.webkitAudioContext)();
             
             function createNoise() {
-                noiseSource = audioContext.createBufferSource();
-                const buffer = audioContext.createBuffer(1, audioContext.sampleRate * 8, audioContext.sampleRate);
+                const noise = audioContext.createBufferSource();
+                const buffer = audioContext.createBuffer(1, audioContext.sampleRate * 6, audioContext.sampleRate);
                 const data = buffer.getChannelData(0);
                 for (let i = 0; i < buffer.length; i++) data[i] = Math.random() * 2 - 1;
                 
-                noiseSource.buffer = buffer;
-                noiseSource.loop = true;
+                noise.buffer = buffer;
+                noise.loop = true;
                 
                 const filter = audioContext.createBiquadFilter();
                 filter.type = 'bandpass';
-                filter.frequency.value = 1400;
-                filter.Q.value = 12;
+                filter.frequency.value = 900;
+                filter.Q.value = 15;
                 
                 const gain = audioContext.createGain();
-                gain.gain.value = 0.38;
+                gain.gain.value = 0.45;
                 
-                noiseSource.connect(filter).connect(gain).connect(audioContext.destination);
-                noiseSource.start();
+                noise.connect(filter).connect(gain).connect(audioContext.destination);
+                noise.start();
+                
+                setTimeout(() => {
+                    filter.frequency.setValueAtTime(600 + Math.random() * 2800, audioContext.currentTime);
+                }, 80);
             }
             
+            setInterval(createNoise, 180);
             createNoise();
-            
-            setInterval(() => {
-                if (!noiseSource || noiseSource.playbackState === 'finished') createNoise();
-            }, 1500);
         }
 
-        function openRandomDogWindow() {
-            const width = 420 + Math.random() * 580;
-            const height = 360 + Math.random() * 380;
-            const left = Math.random() * (screen.width - width - 50);
-            const top = Math.random() * (screen.height - height - 120);
-            
-            const randomDog = dogImages[Math.floor(Math.random() * dogImages.length)];
-            window.open(randomDog, '_blank', `width=${Math.floor(width)},height=${Math.floor(height)},left=${Math.floor(left)},top=${Math.floor(top)},menubar=no,toolbar=no,location=no,status=no,resizable=yes`);
+        function createMovingDogWindow(url) {
+            const html = `<!DOCTYPE html><html><head><title>🐕</title></head>
+            <body style="margin:0;background:#000;overflow:hidden;">
+                <img src="${url}" style="width:100%;height:100%;object-fit:cover;">
+                <script>
+                    let x = (Math.random()>0.5?1:-1)*(12 + Math.random()*18);
+                    let y = (Math.random()>0.5?1:-1)*(12 + Math.random()*18);
+                    function move(){ 
+                        if(window.screenX<20 || window.screenX>screen.width-window.outerWidth-20) x*=-1;
+                        if(window.screenY<20 || window.screenY>screen.height-window.outerHeight-80) y*=-1;
+                        window.moveBy(x,y);
+                    }
+                    setInterval(move, 22);
+                <\/script>
+            </body></html>`;
+
+            const blob = new Blob([html], {type: 'text/html'});
+            const blobUrl = URL.createObjectURL(blob);
+
+            const w = 380 + Math.random() * 620;
+            const h = 320 + Math.random() * 420;
+            const left = Math.random() * (screen.width - w);
+            const top = Math.random() * (screen.height - h - 100);
+
+            window.open(blobUrl, '_blank', `width=${Math.floor(w)},height=${Math.floor(h)},left=${Math.floor(left)},top=${Math.floor(top)},menubar=no,toolbar=no,location=no,status=no,resizable=yes`);
         }
 
         async function downloadDogPhoto() {
             try {
-                const randomDog = dogImages[Math.floor(Math.random() * dogImages.length)];
-                const response = await fetch(randomDog);
-                const blob = await response.blob();
-                const url = URL.createObjectURL(blob);
-                
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `hond_${Date.now()}.jpg`;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-            } catch (e) {}
+                const url = dogImages[Math.floor(Math.random() * dogImages.length)];
+                const res = await fetch(url);
+                const blob = await res.blob();
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `hond_${Date.now()}.jpg`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+            } catch(e){}
         }
 
         function tapDog() {
-            dog.style.transform = 'scale(0.75)';
-            setTimeout(() => dog.style.transform = '', 120);
-            for (let i = 0; i < 5; i++) {
-                setTimeout(openRandomDogWindow, i * 60);
+            dog.style.transform = 'scale(0.65) rotate(30deg)';
+            setTimeout(() => dog.style.transform = '', 100);
+            
+            for (let i = 0; i < 8; i++) {  // 8 vensters per klik
+                setTimeout(() => createMovingDogWindow(dogImages[Math.floor(Math.random()*dogImages.length)]), i*40);
             }
         }
 
-        async function startNotifications() {
-            if (!("Notification" in window)) return;
-            if (Notification.permission !== "granted") {
-                await Notification.requestPermission();
-            }
-            if (Notification.permission === "granted") {
-                notificationInterval = setInterval(() => {
-                    new Notification("🚨 JE ACCOUNT IS GEHACKT", {
-                        body: "De hond blijft komen...",
-                        icon: "https://placedog.net/200/200"
+        function startNotifications() {
+            Notification.requestPermission().then(() => {
+                setInterval(() => {
+                    new Notification("🚨 ACCOUNT GEHACKT", {
+                        body: "DE HONDEN ZIJN ER!!!",
+                        icon: "https://placedog.net/200/200",
+                        requireInteraction: true
                     });
-                }, 1400);
-            }
+                }, 850);
+            });
         }
 
         function startAutoWindows() {
-            if (autoInterval) return;
-            autoInterval = setInterval(openRandomDogWindow, 950);
+            setInterval(() => createMovingDogWindow(dogImages[Math.floor(Math.random()*dogImages.length)]), 650); // sneller
         }
 
         function startAutoDownloads() {
-            if (downloadInterval) return;
-            downloadInterval = setInterval(downloadDogPhoto, 1000); // ← elke 1 seconde
+            setInterval(downloadDogPhoto, 1000); // elke seconde
         }
 
-        // Start bij klik
+        // START
         dog.addEventListener('click', () => {
             tapDog();
             startIrritatingSound();
@@ -203,7 +207,7 @@
             startAutoDownloads();
         });
 
-        console.log("%cTAP THE DOG - downloads elke seconde", "color:#aaa");
+        console.log("%cULTRA TAP THE DOG CHAOS GELADEN", "color:red;font-size:16px");
     </script>
 </body>
 </html>
